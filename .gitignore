@@ -61,3 +61,6 @@ Thumbs.db
 
 # Serena
 .serena
+
+# Playwright
+.playwright-mcp

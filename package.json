@@ -1,6 +1,6 @@
 {
   "name": "hcacher",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": false,
   "description": "In-memory cache manager with optional TTL, FIFO or strict-LRU eviction, and event bus",
   "keywords": [
@@ -41,6 +41,7 @@
   },
   "scripts": {
     "build": "tsc && esbuild 'dist/**/*.js' --outdir=dist --allow-overwrite --minify --sourcemap && esbuild dist/index.js --outfile=dist/index.cjs --format=cjs --bundle --minify --sourcemap && d-build",
+    "benchmark": "bun run build && node benchmark/cache.bench.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "dist": "d-dist",
@@ -53,13 +54,13 @@
   },
   "devDependencies": {
     "@dirold2/dev-tools": "^1.1.3",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^4.1.12",
     "chalk": "^6.0.1",
     "dotenv-cli": "^11.1.0",
     "esbuild": "^0.28.2",
-    "oxfmt": "^0.78.0",
-    "oxlint": "^1.93.0",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12"
   },

@@ -5,7 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.2] - 2026-12-03
+
+### Added
+
+- Live `values()` and `forEach()` traversal in insertion order, with lazy expiration and no LRU touches or hit/miss events. Consumers can collect cache history without maintaining a second index.
+- `toArray()` collects current values directly into a new shallow array in insertion order, avoiding the public iterator overhead of `Array.from(cache.values())`. Per-entry TTL checks and mutations from expiration listeners remain visible during collection.
+- A standalone benchmark covering reads, overwrites, eviction, traversal, array collection and TTL, with Map controls, throughput, p50/p95 latency and optional Node/V8 allocation sampling. Timing-only runs support Bun and Deno.
 
 ### Fixed
 
@@ -14,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `values()` projects native Map iterator results without allocating an additional result wrapper for each value; exhausted or closed iterators remain finished.
+- Capacity eviction reuses the detached internal list node for the replacement entry, reducing allocation without mutating previously returned `CacheEntry` objects.
+- `prune()` and TTL-aware `size` traverse stored entries directly, avoiding temporary key/value tuples while retaining per-entry TTL checks and live expiration events.
 - Eviction now removes the entry before notifying listeners. An insertion throws if an eviction callback refills the cache or attempts recursive eviction; completed callback mutations are not rolled back.
 
 ## [0.3.0] - 2026-08-26

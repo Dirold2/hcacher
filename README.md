@@ -91,6 +91,12 @@ new CacheManager<string>(100, 30_000, true, true);
 - **`prune()`** — Remove expired entries and return their count.
 - **`size`** — Current number of non-expired entries. With finite TTL it scans entries in O(n), removes expired entries and synchronously emits `expire` events.
 
+- **`toArray()`** — Collect unexpired values directly into a new shallow array in insertion order. Prefer this to `Array.from(cache.values())` when an array is needed; TTL checks and `expire` listener mutations remain live during collection.
+- **`values()`** — Live iterator over unexpired values in insertion order (not LRU order).
+- **`forEach(callback, thisArg?)`** — Visit unexpired values as `callback(value, key, cache)` without creating a result array.
+
+Traversal checks TTL on each visit, removes expired entries and emits `expire`, but does not emit `hit`/`miss` or update LRU order. It observes additions and overwrites and skips deleted entries. Exhausted iterators stay finished. As with Map traversal, callbacks or expiration listeners that continually insert entries can prevent traversal from finishing.
+
 ### Events
 
 | Event    | Payload       | Description                                     |
@@ -100,6 +106,24 @@ new CacheManager<string>(100, 30_000, true, true);
 | `set`    | `(key, data)` | Entry stored                                    |
 | `evict`  | `(key, data)` | Entry evicted because the bounded cache is full |
 | `expire` | `(key, data)` | Entry expired (TTL)                             |
+
+## Benchmarks
+
+```sh
+bun run benchmark
+# After building, focus on traversal and allocation sites:
+BENCH_FILTER='values|forEach|to-array' node benchmark/cache.bench.mjs
+# Timing only on Bun or Deno (no Node allocation profiler):
+BENCH_ALLOCATIONS=0 bun benchmark/cache.bench.mjs
+BENCH_ALLOCATIONS=0 deno run -A benchmark/cache.bench.mjs
+```
+
+`benchmark/cache.bench.mjs` compares Map controls with FIFO, TTL, LRU and eviction-listener paths on 128 entries. Each case and round runs in a fresh Node process; order reverses between rounds. It reports median throughput, p50/p95 latency in microseconds and V8 sampled B/op, with the top five allocation sites per round. Latency and allocation phases are separate; setup is excluded. Values and keys are prebuilt, so insertion cases measure cache overhead, not payload creation. One traversal operation visits the entire cache. Map controls do not implement TTL or cache events.
+
+Defaults: `BENCH_ROUNDS=3`, `BENCH_WARMUP_MS=200`, `BENCH_DURATION_MS=300`, `BENCH_SAMPLES=5000`, `BENCH_ALLOCATION_ITERATIONS=20000`. `BENCH_FILTER` is a regular expression. Run against a fresh build without competing workloads.
+
+
+Allocation sampling uses a 1024-byte interval and includes collected objects. B/op estimates allocations, not retained heap, exact counts or per-request percentiles. Profiling can change optimization behavior. Small values near zero are profiler noise, not proof of zero allocation. Latency includes timer overhead; prefer batched throughput for very short operations. Site locations refer to minified `dist` code or runtime internals. Results apply only to the measured Node version, not Bun, Deno or browsers.
 
 ## License
 
